@@ -3,6 +3,11 @@ import os
 import json
 import shutil
 import hashlib
+import sys
+
+# CI commits and uploads everything in this directory, so don't leave a __pycache__ behind
+sys.dont_write_bytecode = True
+import generate_component_data
 
 def main():
     data_dir = "data"
@@ -94,10 +99,14 @@ def main():
         with open(chunk_filename, "w", encoding="utf-8") as f:
             f.write(chunk_content)
 
-    # Save the total number of chunks and their hashes to character-map-chunks.json
+    # What the characters are made of. A single file, named after its own hash
+    components_filename = generate_component_data.build(files)
+
+    # Save the total number of chunks and their hashes to character-map-chunks.json, together with the
+    # name of the component file
     chunks_count_filename = "character-map-chunks.json"
     with open(chunks_count_filename, "w", encoding="utf-8") as f:
-        json.dump({"num": len(chunks), "version": hashes}, f, ensure_ascii=False)
+        json.dump({"num": len(chunks), "version": hashes, "components": components_filename}, f, ensure_ascii=False)
 
 if __name__ == "__main__":
     main()
