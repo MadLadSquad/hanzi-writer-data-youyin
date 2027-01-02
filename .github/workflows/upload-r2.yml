@@ -1,0 +1,31 @@
+name: Upload to R2
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+permissions:
+  contents: read
+# One upload at a time. Runs that get skipped while waiting are covered by the next one
+concurrency:
+  group: upload-r2
+  cancel-in-progress: false
+jobs:
+  Upload:
+    runs-on: ubuntu-latest
+    steps:
+      - name: checking out code
+        uses: actions/checkout@v7
+        with:
+          # Always the latest master, so that re-running an old run can't roll back the bucket
+          ref: master
+          fetch-depth: 0
+      - name: Upload changed files to Cloudflare R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.PACKAGE_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.PACKAGE_R2_SECRET_ACCESS_KEY }}
+          AWS_DEFAULT_REGION: auto
+          AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+          AWS_RESPONSE_CHECKSUM_VALIDATION: when_required
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_BUCKET: "youyin-data"
+        run: ./.github/scripts/upload-r2.sh
